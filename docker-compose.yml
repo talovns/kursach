@@ -1,0 +1,41 @@
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: alpine_club_database
+    environment:
+      POSTGRES_DB: alpine_club
+      POSTGRES_USER: alpine
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-alpine_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alpine -d alpine_club"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: alpine_club_backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://alpine:${POSTGRES_PASSWORD:-alpine_password}@database:5432/alpine_club
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend/logs:/app/logs
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    container_name: alpine_club_frontend
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
